@@ -30,7 +30,7 @@ def riot_source(base_url: str, token: str, page_size: int = 50,
     if with_timelines:
         budget = {"left": max_timelines}
 
-        @dlt.transformer(data_from=matches, name="timelines", write_disposition="append")
+        @dlt.transformer(data_from=matches, name="timelines", write_disposition="merge")
         def timelines(page):
             for m in page:
                 if budget["left"] is not None:
@@ -41,7 +41,11 @@ def riot_source(base_url: str, token: str, page_size: int = 50,
                 if raw is None:
                     continue
                 for table, row in timeline_rows(raw):
-                    yield dlt.mark.with_table_name(row, table)
+                    pk = "event_id" if table == "timeline_events" else ["match_id", "minute", "puuid"]
+                    yield dlt.mark.with_hints(
+                        row,
+                        hints={"table_name": table, "primary_key": pk, "write_disposition": "merge"},
+                    )
 
         out.append(timelines)
     return out

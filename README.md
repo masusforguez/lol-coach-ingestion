@@ -20,6 +20,8 @@ Hay **dos caminos** para llevar el dato desde la API hasta el lago, y ambos term
 | Necesita broker | no | sí, salvo `--bus memory` |
 | Para qué sirve | comprobar la ingesta dlt de punta a punta | simular el problema de sincronización |
 
+Además, `python -m ingestion.run status` inspecciona el lago y el estado del fetcher sin ejecutar ingesta.
+
 - **Riot (simulada):** partidas con 10 participantes (lista anidada) y su timeline minuto a minuto. Límite de peticiones por ventana, con revisiones posteriores de algunas partidas.
 - **Proveedor de pago (simulado):** partidas profesionales con paginación por cursor y créditos que se agotan.
 - **Vídeo (simulada, estilo YouTube/Twitch):** metadatos de vídeos de rangos altos con cuota diaria.
@@ -150,8 +152,8 @@ Dos de esos tests nacieron de un fallo encontrado durante el desarrollo, y por e
 
 - **EL antes que T.** Se carga el dato en bruto y la transformación (dedupe, métricas) se hace después en DuckDB. Así se puede reprocesar sin volver a llamar a la API, que es la parte cara y limitada.
 - **Cursor `(updated_at, match_id)`, no `game_creation`.** El ID desempata marcas iguales al reanudar una página y `updated_at` también captura las partidas que la fuente revisa más tarde.
-- **El lago conserva el histórico y DuckDB deduplica.** Comprobado: con destino Parquet en disco, dlt degrada `merge` a `append` (lo avisa en el log). Por eso las vistas `silver_*` se quedan con la última versión de cada clave primaria, en vez de confiar en el `merge` del destino.
-- **Kafka resuelve la sincronización.** El productor respeta los límites de cada API; el consumidor confirma el offset solo si dlt cargó el lote. Si falla, se reentrega (al menos una vez) y los duplicados se absorben por clave primaria. El commit va *después* de la carga, no antes: es lo que convierte un fallo en un reintento en vez de una pérdida.
+- **El lago conserva el histórico y DuckDB deduplica.** Comprobado: con destino Parquet en disco, dlt degrada `merge` a `append` (lo avisa en el log). Por eso las vistas `silver_*` se quedan con la última versión de cada clave primaria, en vez de confiar en el `merge` del destino. Para timelines, además, se declaran claves naturales (`event_id` y `match_id+minute+puuid`) para que las reentregas no inflen el bronze.
+- **Kafka resuelve la sincronización.** El productor respeta los límites de cada API; el consumidor confirma el offset solo si dlt cargó el lote. Si falla, se reentrega (al menos una vez) y los duplicados se absorben por clave primaria. El commit va *después* de la carga, no antes: es lo que convierte un fallo en un reintento en vez de una pérdida. El estado del productor se guarda de forma atómica y tolera corrupción básica del JSON.
 - **Timelines con presupuesto.** Cuestan una petición por partida y van más lentos que las partidas; lo pendiente se conserva y se completa en la siguiente pasada.
 - **Cuota agotada no es un fallo.** Se carga lo que se pudo y se continúa en la siguiente ejecución sin perder el cursor. Un 402 o un 403 con `quotaExceeded` son condiciones esperadas de la fuente, no errores del pipeline.
 

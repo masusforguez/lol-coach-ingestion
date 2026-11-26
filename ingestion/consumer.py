@@ -23,11 +23,15 @@ def _matches(rows):
 
 
 def _timelines(rows):
-    @dlt.resource(name="timelines", write_disposition="append")
+    @dlt.resource(name="timelines", write_disposition="merge")
     def r():
         for raw in rows:
             for table, row in timeline_rows(raw):
-                yield dlt.mark.with_table_name(row, table)
+                pk = "event_id" if table == "timeline_events" else ["match_id", "minute", "puuid"]
+                yield dlt.mark.with_hints(
+                    row,
+                    hints={"table_name": table, "primary_key": pk, "write_disposition": "merge"},
+                )
     return r
 
 

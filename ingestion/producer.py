@@ -31,12 +31,32 @@ class Fetcher:
         self.ep, self.bus, self.page_size, self.max_timelines = ep, bus, page_size, max_timelines
         self.path = Path(state_path)
         self.state = {"matches": 0, "matches_id": "", "pro": 0, "video": 0, "pending_timelines": []}
+        self._pending = set()
+        self._pending_order: list[str] = []
         if self.path.exists():
-            self.state.update(json.loads(self.path.read_text()))
+            try:
+                self.state.update(json.loads(self.path.read_text()))
+            except Exception as e:
+                log.warning("estado corrupto en %s: %s; se usa estado limpio", self.path, e)
+        self._set_pending(self.state.get("pending_timelines", []))
+
+    def _set_pending(self, pending):
+        seen = set()
+        order = []
+        for mid in pending or []:
+            if isinstance(mid, str) and mid and mid not in seen:
+                seen.add(mid)
+                order.append(mid)
+        self._pending = seen
+        self._pending_order = order
+        self.state["pending_timelines"] = self._pending_order
 
     def _save(self):
+        self.state["pending_timelines"] = self._pending_order
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.state))
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        tmp.write_text(json.dumps(self.state))
+        tmp.replace(self.path)
 
     # ---------------------------------------------------------------- matches
     def fetch_matches(self) -> int:
@@ -46,9 +66,11 @@ class Fetcher:
                                                    self.state["matches"], self.page_size,
                                                    self.state["matches_id"]):
                 for m in page:
-                    self.bus.publish(TOPIC_MATCHES, m["match_id"], m)
-                    if m["match_id"] not in self.state["pending_timelines"]:
-                        self.state["pending_timelines"].append(m["match_id"])
+                    mid = m["match_id"]
+                    self.bus.publish(TOPIC_MATCHES, mid, m)
+                    if mid not in self._pending:
+                        self._pending.add(mid)
+                        self._pending_order.append(mid)
                     n += 1
                 self.bus.flush()
                 last = page[-1]
@@ -64,15 +86,15 @@ class Fetcher:
         """Cada timeline cuesta una petición: se hace con presupuesto. Lo que no cabe
         queda pendiente para la siguiente pasada (las fuentes van a ritmos distintos)."""
         n = 0
-        pending = self.state["pending_timelines"]
-        while pending and (self.max_timelines is None or n < self.max_timelines):
-            mid = pending[0]
+        while self._pending_order and (self.max_timelines is None or n < self.max_timelines):
+            mid = self._pending_order[0]
             try:
                 raw = clients.riot_timeline(self.ep.base_url, self.ep.riot_token, mid)
             except QuotaExhausted as e:
                 log.warning("riot: %s", e)
                 break
-            pending.pop(0)
+            self._pending_order.pop(0)
+            self._pending.discard(mid)
             if raw is not None:
                 self.bus.publish(TOPIC_TIMELINES, mid, raw)
                 n += 1

@@ -104,6 +104,43 @@ def test_duplicate_messages_do_not_duplicate_silver(api, env):
     assert con.execute("select count(*) from silver_participants").fetchone()[0] == 10 * n
 
 
+def test_duplicate_timeline_messages_do_not_duplicate_bronze_or_silver(api, env):
+    """Los timelines pueden reentregarse: no deben inflar bronze ni silver."""
+    bus, f, c = build(api, env, max_timelines=5)
+    f.run_once()
+    before_topics = {k: len(v) for k, v in bus.topics.items()}
+    dup = list(bus.topics[TOPIC_TIMELINES][:3])
+    for k, v in dup:
+        bus.publish(TOPIC_TIMELINES, k, v)
+    c.drain()
+
+    con = silver_counts(env["lake"])
+    frames, frames_distinct = con.execute(
+        "select count(*), count(distinct (match_id, minute, puuid)) from silver_timeline_frames"
+    ).fetchone()
+    events, events_distinct = con.execute(
+        "select count(*), count(distinct event_id) from silver_timeline_events"
+    ).fetchone()
+    assert frames == frames_distinct
+    assert events == events_distinct
+
+    from ingestion.bus import Message
+    from ingestion.consumer import ROUTES
+    from tests.helpers import count_rows, distinct
+
+    dataset, build = ROUTES[TOPIC_TIMELINES]
+    msgs = [Message(TOPIC_TIMELINES, k, v, i) for i, (k, v) in enumerate(dup)]
+    assert dataset == "riot"
+    c._load(TOPIC_TIMELINES, msgs)
+    c._load(TOPIC_TIMELINES, msgs)
+
+    assert distinct(env["lake"], "riot", "timeline_frames", "match_id, minute, puuid") == frames_distinct
+    assert distinct(env["lake"], "riot", "timeline_events", "event_id") == events_distinct
+    assert count_rows(env["lake"], "riot", "timeline_frames") == frames_distinct
+    assert count_rows(env["lake"], "riot", "timeline_events") == events_distinct
+    assert len(bus.topics[TOPIC_TIMELINES]) == before_topics[TOPIC_TIMELINES] + len(dup)
+
+
 def test_slow_consumer_fast_producer_nothing_lost(api, env):
     """El productor corre varias veces seguidas (pasa el tiempo) y el consumidor va por detrás."""
     bus, f, c = build(api, env)
@@ -141,6 +178,15 @@ def test_fetcher_state_survives_restart_and_does_not_refetch(api, env):
     f2 = Fetcher(Endpoints(base_url=api.url), bus, env["fetch_state"])   # "reinicio" del proceso
     f2.run_once()
     assert len(bus.topics[TOPIC_MATCHES]) == published       # no vuelve a pedir lo ya publicado
+
+
+def test_fetcher_recovers_from_corrupt_state(api, env):
+    env["fetch_state"].write_text("{bad json", encoding="utf-8")
+    bus = InMemoryBus()
+    f = Fetcher(Endpoints(base_url=api.url), bus, env["fetch_state"])
+    sent = f.run_once()
+    assert sent["matches"] == api.state()["visible_matches"]
+    assert env["fetch_state"].exists()
 
 
 def test_fetcher_resumes_after_tied_timestamp_page(make_api, tmp_path, monkeypatch):

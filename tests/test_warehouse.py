@@ -71,3 +71,8 @@ def test_views_built_only_for_existing_tables(tmp_path):
     lake.mkdir()
     con = wh.connect()
     assert wh.build_views(con, lake) == []
+
+
+def test_player_vs_benchmark_returns_empty_when_views_missing(tmp_path):
+    con = wh.connect()
+    assert wh.player_vs_benchmark(con, "puuid-00001") == []

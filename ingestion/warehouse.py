@@ -21,11 +21,12 @@ def connect(db_path: str = ":memory:") -> duckdb.DuckDBPyConnection:
 
 
 def _pattern(lake, dataset: str, table: str) -> str:
-    return f"{Path(lake).resolve()}/{dataset}/{table}/*.parquet"
+    path = (Path(lake).resolve() / dataset / table / "*.parquet").as_posix()
+    return path.replace("'", "''")
 
 
 def has_table(lake, dataset: str, table: str) -> bool:
-    return bool(glob.glob(_pattern(lake, dataset, table)))
+    return bool(glob.glob(_pattern(lake, dataset, table).replace("''", "'")))
 
 
 def _latest(lake, dataset, table, key: str, order: str) -> str:
@@ -87,6 +88,9 @@ def build_views(con, lake) -> list[str]:
 def player_vs_benchmark(con, puuid: str, last: int = 20):
     """Compara las últimas partidas de un jugador con la mediana de su rango y rol.
     Es el tipo de dato que luego recibiría el modelo de lenguaje para redactar consejos."""
+    views = {r[0] for r in con.execute("select lower(table_name) from information_schema.tables").fetchall()}
+    if "silver_participants" not in views or "silver_matches" not in views or "gold_benchmarks" not in views:
+        return []
     return con.execute("""
         WITH mine AS (
             SELECT p.*, row_number() OVER (ORDER BY m.game_creation DESC) AS rk

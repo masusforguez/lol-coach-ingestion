@@ -80,6 +80,16 @@ def test_timelines_loaded_for_new_matches(api, dirs):
     assert count_rows(dirs["lake"], "riot", "timeline_events") > 0
 
 
+def test_direct_timelines_are_idempotent_in_bronze(api, dirs):
+    """Reejecutar la ingesta directa no debe inflar Parquet de timelines."""
+    run_direct(ep(api), dirs["lake"], dirs["state"], sources=("riot",), max_timelines=5)
+    frames_before = count_rows(dirs["lake"], "riot", "timeline_frames")
+    events_before = count_rows(dirs["lake"], "riot", "timeline_events")
+    run_direct(ep(api), dirs["lake"], dirs["state"], sources=("riot",), max_timelines=5)
+    assert count_rows(dirs["lake"], "riot", "timeline_frames") == frames_before
+    assert count_rows(dirs["lake"], "riot", "timeline_events") == events_before
+
+
 def test_survives_rate_limit_with_retries(make_api, dirs):
     # límite muy bajo: 4 peticiones cada 2 s -> habrá 429 y dlt debe esperar y reintentar
     api = make_api(rate_limit=4, rate_window_s=2.0)

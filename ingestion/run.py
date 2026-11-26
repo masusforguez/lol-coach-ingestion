@@ -5,12 +5,15 @@
   python -m ingestion.run consume    consumidor: Kafka -> dlt -> Parquet (--group conserva offsets)
   python -m ingestion.run pipeline   produce + consume seguidos (sirve con bus en memoria)
   python -m ingestion.run report     DuckDB: benchmarks y comparación de un jugador
+  python -m ingestion.run status     inspecciona lago y estado del fetcher
 """
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
+from pathlib import Path
 
 from . import warehouse as wh
 from .bus import InMemoryBus, KafkaBus
@@ -25,9 +28,44 @@ def make_bus(kind: str):
     return InMemoryBus()
 
 
+def _fetcher_state(state_dir: str) -> dict:
+    path = Path(state_dir) / "fetcher.json"
+    if not path.exists():
+        return {"exists": False, "path": str(path)}
+    try:
+        raw = json.loads(path.read_text())
+    except Exception as e:
+        return {"exists": True, "path": str(path), "error": str(e)}
+    pending = raw.get("pending_timelines") or []
+    return {
+        "exists": True,
+        "path": str(path),
+        "matches_cursor": raw.get("matches", 0),
+        "matches_id": raw.get("matches_id", ""),
+        "pro_cursor": raw.get("pro", 0),
+        "video_cursor": raw.get("video", 0),
+        "pending_timelines": len(pending),
+    }
+
+
+def cmd_status(args):
+    lake = Path(args.lake)
+    print(f"lago: {lake.resolve()}")
+    print("lake_exists:", lake.exists())
+    con = wh.connect()
+    views = wh.build_views(con, args.lake)
+    print("vistas:", ", ".join(views) if views else "(sin datos)")
+    for v in ["silver_matches", "silver_participants", "silver_timeline_frames", "silver_timeline_events",
+              "silver_pro_matches", "silver_videos"]:
+        if v in views:
+            n = con.execute(f"select count(*) from {v}").fetchone()[0]
+            print(f"  {v}: {n}")
+    print("fetcher:", json.dumps(_fetcher_state(args.state), ensure_ascii=False))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["direct", "produce", "consume", "pipeline", "report"])
+    ap.add_argument("command", choices=["direct", "produce", "consume", "pipeline", "report", "status"])
     ap.add_argument("--lake", default="data/lake", help="carpeta del lago Parquet")
     ap.add_argument("--state", default="data/state", help="estado de dlt y del productor")
     ap.add_argument("--bus", choices=["memory", "kafka"], default="memory")
@@ -39,6 +77,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     os.makedirs(args.state, exist_ok=True)
+
+    if args.command == "status":
+        cmd_status(args)
+        return
+
     ep = Endpoints.from_dlt_config()
 
     if args.command == "direct":
