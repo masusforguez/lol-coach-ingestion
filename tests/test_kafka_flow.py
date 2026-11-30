@@ -104,8 +104,9 @@ def test_duplicate_messages_do_not_duplicate_silver(api, env):
     assert con.execute("select count(*) from silver_participants").fetchone()[0] == 10 * n
 
 
-def test_duplicate_timeline_messages_do_not_duplicate_bronze_or_silver(api, env):
-    """Los timelines pueden reentregarse: no deben inflar bronze ni silver."""
+def test_redelivered_timelines_keep_bronze_history_but_silver_deduplicates(api, env):
+    """Los timelines pueden reentregarse. El bronze es histórico (append), así que
+    crece con cada entrega; son las vistas silver las que deduplican por clave."""
     bus, f, c = build(api, env, max_timelines=5)
     f.run_once()
     before_topics = {k: len(v) for k, v in bus.topics.items()}
@@ -128,16 +129,18 @@ def test_duplicate_timeline_messages_do_not_duplicate_bronze_or_silver(api, env)
     from ingestion.consumer import ROUTES
     from tests.helpers import count_rows, distinct
 
-    dataset, build = ROUTES[TOPIC_TIMELINES]
+    dataset = ROUTES[TOPIC_TIMELINES][0]
     msgs = [Message(TOPIC_TIMELINES, k, v, i) for i, (k, v) in enumerate(dup)]
     assert dataset == "riot"
+    frames_before = count_rows(env["lake"], "riot", "timeline_frames")
     c._load(TOPIC_TIMELINES, msgs)
     c._load(TOPIC_TIMELINES, msgs)
 
+    # dlt con destino Parquet no soporta merge: siempre hace append. El bronze
+    # conserva cada entrega; la deduplicación es cosa de las vistas silver.
+    assert count_rows(env["lake"], "riot", "timeline_frames") > frames_before
     assert distinct(env["lake"], "riot", "timeline_frames", "match_id, minute, puuid") == frames_distinct
     assert distinct(env["lake"], "riot", "timeline_events", "event_id") == events_distinct
-    assert count_rows(env["lake"], "riot", "timeline_frames") == frames_distinct
-    assert count_rows(env["lake"], "riot", "timeline_events") == events_distinct
     assert len(bus.topics[TOPIC_TIMELINES]) == before_topics[TOPIC_TIMELINES] + len(dup)
 
 

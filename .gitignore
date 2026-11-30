@@ -1,10 +1,54 @@
-.dlt/secrets.toml
-data/
-__pycache__/
-.pytest_cache/
-*.duckdb
+# Secretos y configuracion local
 .env
+.env.*
+!.env.example
+.dlt/secrets.toml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Datos generados (lago, estado, logs de Kafka)
+data/
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp
+
+# Herramientas del agente: skills y taste son locales, no codigo del proyecto
 .commandcode/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
 *.egg-info/
 .venv/
 venv/
+build/
+dist/
+*.whl
+
+# Caches de herramientas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
+.ipynb_checkpoints/
+
+# Cobertura
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Logs
+*.log
+
+# Ruido del sistema y del editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
