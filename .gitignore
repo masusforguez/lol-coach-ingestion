@@ -17,6 +17,13 @@ data/
 # Herramientas del agente: skills y taste son locales, no codigo del proyecto
 .commandcode/
 
+# Airflow (el DAG vive en dags/; el runtime no se sube)
+airflow.cfg
+airflow.db
+airflow-webserver.pid
+logs/
+dags/__pycache__/
+
 # Python
 __pycache__/
 *.py[cod]

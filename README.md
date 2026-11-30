@@ -1,5 +1,7 @@
 # Prototipo de ingesta de datos: coach de IA para League of Legends
 
+[![CI](https://github.com/masusforguez/lol-coach-ingestion/actions/workflows/ci.yml/badge.svg)](https://github.com/masusforguez/lol-coach-ingestion/actions/workflows/ci.yml)
+
 Prototipo funcional de la **capa de ingesta** del proyecto. Usa solo las herramientas propuestas en los apuntes: **dlt** para extraer y cargar, **Apache Kafka** para desacoplar las fuentes de la carga, y **Parquet + DuckDB** para almacenar y consultar. Las fuentes con capa gratuita limitada o de pago se simulan con **APIs sintéticas** desplegables en render.com.
 
 Los datos son inventados (generados con Faker): no vienen de Riot ni de ninguna plataforma real.
@@ -35,10 +37,12 @@ Cada fuente falla como lo haría la real: la de Riot responde **429 + `Retry-Aft
 synthetic_api/   generator.py · main.py (FastAPI con límites) · dashboard.html (panel local)
 ingestion/       clients.py · transform.py · sources.py (dlt) · pipeline.py
                  bus.py · producer.py · consumer.py (Kafka) · warehouse.py (DuckDB) · run.py (CLI)
+                 ops.py (tareas reutilizables por el orquestador)
 consume_kafka_retry.py  consumidor Kafka con grupo persistente y lago reutilizable
-tests/           54 pruebas: API, generador, ingesta directa, almacén, bus y panel
+tests/           72 pruebas: API, generador, ingesta directa, almacén, bus, panel, ops y DAG
 docs/            architecture.svg (el diagrama que se muestra arriba)
 scripts/         kafka.py (install/start/stop/status) · kafka.properties · kafka-log4j.properties
+dags/            lol_ingest_dag.py (Airflow: orquesta y verifica la ingesta)
 .dlt/            config.toml (se sube) · secrets.toml (local, ignorado por Git)
 render.yaml · requirements.txt · requirements-api.txt
 ```
@@ -126,6 +130,30 @@ El consumidor reutiliza siempre `data/lake_kafka` y `data/state_kafka`; el grupo
 
 **En Render:** subir el repositorio a GitHub y en Render elegir *New > Blueprint* apuntando a `render.yaml`. Copia las claves que genera el panel al archivo local `.dlt/secrets.toml` (no se sube a GitHub) y configura la URL en `.dlt/config.toml` o en `SOURCES__API__BASE_URL`.
 
+### Orquestación con Airflow (opcional)
+
+`dags/lol_ingest_dag.py` programa la ingesta cada hora y la **verifica**: no basta con que la tarea termine, tiene que haber filas en el lago.
+
+```
+check_source → advance_simulated_clock → ingest_direct → lake_digest → verify_ingest
+```
+
+El DAG no contiene lógica: cada tarea llama a una función de `ingestion/ops.py`, que se prueba con pytest como el resto. Eso no es un capricho de estilo — **Airflow no se instala en Windows**, así que si la lógica viviera dentro del DAG no habría forma de probarla en desarrollo. Se verifica en dos niveles:
+
+- `tests/test_ops.py` ejecuta la secuencia completa del DAG contra la API sintética real, sin Airflow.
+- `tests/test_dag.py` analiza el AST del DAG (no lo importa) y comprueba que cada `python_callable` existe en `ingestion.ops`, que los argumentos que le pasa el DAG son los que la función acepta, y que la cadena de dependencias es lineal y en ese orden.
+
+Airflow **no** está en `requirements.txt` (es una dependencia de otro entorno). Para usarlo:
+
+```bash
+pip install "apache-airflow>=2.9"
+export AIRFLOW_HOME=~/airflow          # Windows: $env:AIRFLOW_HOME
+airflow db migrate
+airflow dags list | grep lol
+```
+
+Variables: `LOL_LAKE`, `LOL_STATE`, `SOURCES__API__BASE_URL`, `SOURCES__API__ADMIN_TOKEN` y `LOL_CLOCK_MINUTES` (minutos de reloj simulado que avanza cada pasada, 120 por defecto).
+
 **Credenciales:** no hacen falta para ejecutar las pruebas ni la API sintética local; esta usa las claves de desarrollo (`dev-riot-key`, `dev-provider-key` y `dev-video-key`). Para usar la API desplegada en Render sí necesitas sus claves generadas; ahí el `.dlt/secrets.toml` sí es necesario.
 
 ## Cómo se construyó (incremental, un paso por test)
@@ -138,10 +166,11 @@ El enunciado pedía desarrollar el sistema por pasos para poder revisar el códi
 | 2 | API con 429, créditos, cuota y reloj simulado | `test_api.py` (10) |
 | 3 | Ingesta directa con dlt (incremental, merge, paginación) | `test_direct_ingestion.py` (8) |
 | 4 | Vistas DuckDB sobre Parquet (silver/gold) | `test_warehouse.py` (7) |
-| 5 | Bus Kafka: productor, consumidor, commit tras carga | `test_kafka_flow.py` (11) · `test_kafka_integration.py` (1) |
+| 5 | Bus Kafka: productor, consumidor, commit tras carga | `test_kafka_flow.py` (13) · `test_kafka_integration.py` (1) |
+| 6 | Orquestación con Airflow: operaciones probadas + DAG validado por AST | `test_ops.py` (9) · `test_dag.py` (4) |
 | + | Panel de desarrollo local y su test | `test_dashboard.py` (9) |
 
-Son **54 pruebas**: 53 se ejecutan siempre y la de integración con Kafka necesita un broker real (se omite si no hay). Con `python scripts\kafka.py start` en marcha pasan las 54.
+Son **72 pruebas**: 71 se ejecutan siempre y la de integración con Kafka necesita un broker real (se omite si no hay). Con `python scripts\kafka.py start` en marcha pasan las 72.
 
 Dos de esos tests nacieron de un fallo encontrado durante el desarrollo, y por eso están señalados en el código:
 
