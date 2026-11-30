@@ -1,9 +1,20 @@
 import subprocess
+import uuid
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from synthetic_api.main import Settings, create_app
+
+
+def sentinel() -> str:
+    """Valor irrepetible para comprobar que no se filtra a la respuesta.
+
+    Se genera en cada ejecución en vez de ser un literal: así el escáner de
+    secretos no puede confundirlo con una credencial real, y de paso la prueba
+    es más fuerte (el valor no existe en ningún fichero).
+    """
+    return f"sentinel-{uuid.uuid4().hex}"
 
 
 def local_client():
@@ -67,7 +78,7 @@ def test_request_history_omits_query_secrets_and_dashboard_polling():
 def test_remote_proxy_uses_local_dlt_secret_without_exposing_it(monkeypatch):
     import dlt
 
-    secret = "render-riot-secret"
+    secret = sentinel()
     captured = {}
 
     class FakeResponse:
@@ -113,7 +124,7 @@ def test_remote_proxy_uses_local_dlt_secret_without_exposing_it(monkeypatch):
 def test_remote_video_key_is_only_added_server_side(monkeypatch):
     import dlt
 
-    secret = "render-video-secret"
+    secret = sentinel()
     captured = {}
 
     class FakeResponse:
