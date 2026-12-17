@@ -31,6 +31,22 @@ Además, `python -m ingestion.run status` inspecciona el lago y el estado del fe
 
 Cada fuente falla como lo haría la real: la de Riot responde **429 + `Retry-After`** cuando se supera la ventana de peticiones, el proveedor de pago devuelve **402** al agotar los créditos y la de vídeo **403** con cuota diaria. Así se comprueba que la ingesta aguanta los límites en vez de fallar.
 
+## Guía interactiva para entender el proyecto
+
+La [guía técnica interactiva](docs/guia-interactiva.html) reúne una explicación visual y navegable de todo el sistema:
+
+- objetivo y arquitectura completa;
+- API sintética y las tres fuentes;
+- modo directo con dlt;
+- modo productor-consumidor con Kafka;
+- Parquet, duplicados y vistas Silver/Gold;
+- orquestación con Airflow;
+- errores, cuotas, reintentos e idempotencia;
+- comandos de ejecución y pruebas;
+- guiones de presentación y preguntas frecuentes.
+
+Descarga o abre [`docs/guia-interactiva.html`](docs/guia-interactiva.html) en un navegador. Incluye pestañas, secciones desplegables, búsqueda y un diagrama desde el que se puede saltar a cada tema.
+
 ## Estructura
 
 ```

@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía interactiva — LoL Coach Ingestion</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #68738a;
+      --paper: #f7f8fc;
+      --panel: #ffffff;
+      --line: #dde3ef;
+      --blue: #3159a6;
+      --blue-soft: #eaf0ff;
+      --cyan: #007f86;
+      --cyan-soft: #e6f7f7;
+      --gold: #9a6817;
+      --gold-soft: #fff4d6;
+      --red: #b44a57;
+      --red-soft: #fdecef;
+      --green: #2f7d55;
+      --green-soft: #e8f5ed;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.55 Inter, "Segoe UI", sans-serif;
+    }
+    a { color: var(--blue); }
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+    code {
+      background: #eef1f7;
+      border-radius: 4px;
+      padding: 0.12em 0.35em;
+    }
+    pre {
+      overflow: auto;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fbfcff;
+    }
+    .shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      padding: 24px 18px;
+    }
+    aside h1 { margin: 0 0 4px; font-size: 20px; }
+    aside p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    nav a {
+      display: block;
+      margin: 3px 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    nav a:hover, nav a.active { background: var(--blue-soft); color: var(--blue); }
+    main { min-width: 0; padding: 36px clamp(24px, 5vw, 72px) 80px; }
+    section { scroll-margin-top: 24px; max-width: 1100px; margin: 0 auto 28px; }
+    h2 { margin: 42px 0 16px; font-size: 30px; }
+    h3 { margin-top: 24px; }
+    .lead { max-width: 850px; font-size: 21px; color: #39445a; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      padding: 17px;
+    }
+    .card strong { display: block; margin-bottom: 5px; }
+    .tag {
+      display: inline-block;
+      margin: 2px;
+      border-radius: 999px;
+      padding: 3px 9px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .architecture {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+      padding: 16px;
+    }
+    .architecture svg { width: 100%; min-width: 880px; height: auto; }
+    .architecture .node { cursor: pointer; }
+    .architecture .node rect { transition: 0.18s; }
+    .architecture .node:hover rect { stroke-width: 3; filter: brightness(0.98); }
+    .tabs { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: white; }
+    .tabbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: #fafbfe; }
+    .tabbar button {
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      padding: 11px 14px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .tabbar button.active { background: white; color: var(--blue); box-shadow: inset 0 -3px var(--blue); }
+    .tab { display: none; padding: 18px; }
+    .tab.active { display: block; }
+    details {
+      margin: 8px 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+    }
+    summary { cursor: pointer; padding: 13px 16px; font-weight: 750; }
+    details > div { border-top: 1px solid var(--line); padding: 2px 16px 14px; }
+    .callout {
+      border-left: 4px solid var(--blue);
+      border-radius: 8px;
+      background: var(--blue-soft);
+      padding: 12px 16px;
+    }
+    .warning { border-left-color: var(--gold); background: var(--gold-soft); }
+    .success { border-left-color: var(--green); background: var(--green-soft); }
+    .danger { border-left-color: var(--red); background: var(--red-soft); }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { border: 1px solid var(--line); padding: 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f4fa; }
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .step-number {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      font-weight: 800;
+    }
+    .search {
+      width: 100%;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 820px) {
+      .shell { display: block; }
+      aside { position: static; width: 100%; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav { display: flex; overflow-x: auto; }
+      nav a { white-space: nowrap; }
+      main { padding: 24px 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <h1>LoL Coach Ingestion</h1>
+    <p>Guía técnica interactiva</p>
+    <input id="search" class="search" type="search" placeholder="Buscar un concepto...">
+    <nav id="nav">
+      <a href="#resumen">Resumen</a>
+      <a href="#arquitectura">Arquitectura</a>
+      <a href="#fuentes">Fuentes sintéticas</a>
+      <a href="#directo">Modo directo</a>
+      <a href="#kafka">Modo Kafka</a>
+      <a href="#lago">Lago y histórico</a>
+      <a href="#duckdb">DuckDB Silver/Gold</a>
+      <a href="#airflow">Airflow</a>
+      <a href="#errores">Errores y cuotas</a>
+      <a href="#ejecucion">Cómo ejecutarlo</a>
+      <a href="#pruebas">Pruebas</a>
+      <a href="#explicacion">Guion de explicación</a>
+      <a href="#preguntas">Preguntas frecuentes</a>
+    </nav>
+  </aside>
+
+  <main>
+    <section id="resumen" data-search="resumen objetivo el antes que t elt bronze silver gold prototype coach league of legends">
+      <h2>Resumen ejecutivo</h2>
+      <p class="lead">Es una plataforma pequeña de ingesta incremental que obtiene datos sintéticos, los conserva en Parquet y crea vistas analíticas con DuckDB. Implementa dos caminos: dlt directo y productor-consumidor con Kafka.</p>
+      <div class="cards">
+        <div class="card"><strong>Objetivo</strong>Practicar ingesta, incrementalidad, idempotencia, cuotas y orquestación.</div>
+        <div class="card"><strong>Datos</strong>Inventados con Faker. No representan estadísticas reales ni proceden de Riot.</div>
+        <div class="card"><strong>Patrón ELT</strong>Se carga primero el dato bruto y se transforma después en consultas analíticas.</div>
+        <div class="card"><strong>Salida</strong>Lago Parquet y vistas Silver/Gold listas para análisis o para un futuro modelo de IA.</div>
+      </div>
+      <div class="callout success" style="margin-top:16px">
+        <strong>Frase de presentación:</strong> “Construí una capa de ingesta incremental que desacopla fuentes y carga, conserva el histórico en Parquet y genera métricas analíticas con DuckDB.”
+      </div>
+    </section>
+
+    <section id="arquitectura" data-search="arquitectura diagrama flujo api synthetic fetcher kafka dlt parquet duckdb">
+      <h2>Arquitectura completa</h2>
+      <div class="architecture">
+        <svg viewBox="0 0 980 370" role="img" aria-label="Arquitectura del proyecto">
+          <g fill="#fff" stroke="#3159a6" stroke-width="2">
+            <g class="node" data-target="fuentes"><rect x="20" y="120" width="150" height="130" rx="12" fill="#eef1f7"/><text x="95" y="155" text-anchor="middle" font-weight="700">API sintética</text><text x="95" y="180" text-anchor="middle" font-size="13">Riot</text><text x="95" y="200" text-anchor="middle" font-size="13">Provider</text><text x="95" y="220" text-anchor="middle" font-size="13">Vídeo</text></g>
+            <g class="node" data-target="directo"><rect x="235" y="45" width="150" height="100" rx="12" fill="#eaf0ff"/><text x="310" y="82" text-anchor="middle" font-weight="700">Modo directo</text><text x="310" y="108" text-anchor="middle" font-size="13">dlt + sources</text><text x="310" y="128" text-anchor="middle" font-size="13">incremental</text></g>
+            <g class="node" data-target="kafka"><rect x="235" y="205" width="150" height="100" rx="12" fill="#fff4d6"/><text x="310" y="242" text-anchor="middle" font-weight="700">Fetcher</text><text x="310" y="268" text-anchor="middle" font-size="13">publica bruto</text></g>
+            <g class="node" data-target="kafka"><rect x="450" y="205" width="150" height="100" rx="12" fill="#fff4d6"/><text x="525" y="242" text-anchor="middle" font-weight="700">Kafka</text><text x="525" y="268" text-anchor="middle" font-size="13">4 topics raw</text></g>
+            <g class="node" data-target="kafka"><rect x="665" y="205" width="150" height="100" rx="12" fill="#fff4d6"/><text x="740" y="242" text-anchor="middle" font-weight="700">LakeConsumer</text><text x="740" y="268" text-anchor="middle" font-size="13">commits de offset</text></g>
+            <g class="node" data-target="lago"><rect x="665" y="45" width="150" height="100" rx="12" fill="#e6f7f7"/><text x="740" y="82" text-anchor="middle" font-weight="700">Lago Parquet</text><text x="740" y="108" text-anchor="middle" font-size="13">Bronze histórico</text></g>
+            <g class="node" data-target="duckdb"><rect x="865" y="120" width="95" height="130" rx="12" fill="#e8f5ed"/><text x="912" y="158" text-anchor="middle" font-weight="700">DuckDB</text><text x="912" y="184" text-anchor="middle" font-size="13">Silver</text><text x="912" y="204" text-anchor="middle" font-size="13">Gold</text></g>
+          </g>
+          <g fill="none" stroke="#68738a" stroke-width="2" marker-end="url(#arrow)">
+            <line x1="170" y1="165" x2="235" y2="95"/><line x1="170" y1="185" x2="235" y2="255"/>
+            <line x1="385" y1="95" x2="665" y2="95"/><line x1="385" y1="255" x2="450" y2="255"/>
+            <line x1="600" y1="255" x2="665" y2="255"/><line x1="740" y1="205" x2="740" y2="145"/>
+            <line x1="815" y1="95" x2="865" y2="155"/><line x1="815" y1="255" x2="865" y2="215"/>
+          </g>
+          <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#68738a"/></marker></defs>
+        </svg>
+      </div>
+    </section>
+
+    <section id="fuentes" data-search="synthetic api faker riot provider video youtube quotas clock reloj limita 429 402 403">
+      <h2>Fuentes sintéticas</h2>
+      <table>
+        <thead><tr><th>Fuente</th><th>Datos</th><th>Simula</th><th>Clave del modelo</th></tr></thead>
+        <tbody>
+          <tr><td>Riot</td><td>Partidas y participantes; timeline por minuto</td><td>429, revisiones tardías y timeline caro</td><td><code>match_id</code>, <code>updated_at</code></td></tr>
+          <tr><td>Provider</td><td>Partidas profesionales y picks</td><td>Cursor y créditos agotables</td><td><code>provider_match_id</code>, <code>ingested_at</code></td></tr>
+          <tr><td>Vídeo</td><td>Metadatos de vídeos</td><td>Cuota diaria y paginación</td><td><code>video_id</code>, <code>published_ms</code></td></tr>
+        </tbody>
+      </table>
+      <div class="callout warning" style="margin-top:14px">El reloj simulado se adelanta desde el panel o Airflow. No modifica la hora real del sistema.</div>
+    </section>
+
+    <section id="directo" data-search="directo dlt sources incremental cursor merge append primary key timeline">
+      <h2>Modo directo con dlt</h2>
+      <div class="tabs" data-tabs>
+        <div class="tabbar"><button class="active">Flujo</button><button>Incremental</button><button>Limitación</button></div>
+        <div class="tab active">
+          <div class="step"><div class="step-number">1</div><div><code>run_direct()</code> construye un pipeline dlt por fuente.</div></div>
+          <div class="step"><div class="step-number">2</div><div><code>riot_source</code>, <code>provider_source</code> y <code>video_source</code> llaman a la API.</div></div>
+          <div class="step"><div class="step-number">3</div><div>dlt guarda las tablas y el estado de carga en carpetas locales.</div></div>
+          <div class="step"><div class="step-number">4</div><div>El destino filesystem escribe Parquet.</div></div>
+        </div>
+        <div class="tab">
+          <p>Cada recurso usa un cursor incremental:</p>
+          <ul>
+            <li>Riot: <code>updated_at</code>. Captura partidas nuevas y revisadas.</li>
+            <li>Provider: <code>ingested_at</code>.</li>
+            <li>Vídeo: <code>published_ms</code>.</li>
+          </ul>
+          <p>En Riot se usa el par <code>(updated_at, match_id)</code> en el modo Fetcher para desempatar filas de la misma marca.</p>
+        </div>
+        <div class="tab">
+          <p>Con el destino filesystem + Parquet, dlt degrada <code>merge</code> a <code>append</code>. Por eso el lago conserva todas las versiones y DuckDB elimina duplicados al construir las vistas Silver.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="kafka" data-search="kafka fetcher bus producer consumer lakeconsumer offset commit abort retry topic poll rebalance">
+      <h2>Modo bus y Kafka</h2>
+      <div class="cards">
+        <div class="card"><strong>Fetcher / Producer</strong>Consulta las APIs, conserva cursores y publica datos brutos.</div>
+        <div class="card"><strong>Bus</strong>Interfaz con implementación <code>memory</code> o <code>kafka</code>.</div>
+        <div class="card"><strong>Topics</strong><code>matches</code>, <code>timelines</code>, <code>pro_matches</code> y <code>videos</code>.</div>
+        <div class="card"><strong>LakeConsumer</strong>Lee, carga con dlt y confirma el offset solo después de cargar.</div>
+      </div>
+      <h3>Semántica de entrega</h3>
+      <table>
+        <thead><tr><th>Evento</th><th>Qué sucede</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr><td>Publicación correcta</td><td>El Fetcher avanza y guarda el cursor.</td><td>No se pierde progreso.</td></tr>
+          <tr><td>Carga correcta</td><td>El consumidor ejecuta <code>commit()</code>.</td><td>Kafka avanza su offset.</td></tr>
+          <tr><td>Carga fallida</td><td>El consumidor ejecuta <code>abort()</code> y lanza el error.</td><td>El lote se vuelve a leer.</td></tr>
+          <tr><td>Proceso muerto después de publicar</td><td>El estado no contiene el último cursor.</td><td>Puede haber duplicados; DuckDB los absorbe.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="lago" data-search="bronze parquet lake histórico idempotencia dedupe timestamp dlt load id">
+      <h2>Lago Parquet: Bronze</h2>
+      <p>El destino filesystem mantiene tablas organizadas por dataset. Es un lago de disco local; el modelo puede cambiar a S3 o MinIO cambiando <code>bucket_url</code>.</p>
+      <div class="cards">
+        <div class="card"><strong>Conserva</strong>Todas las cargas, incluso versiones antiguas de una partida revisada.</div>
+        <div class="card"><strong>Facilita</strong>Reprocesamiento sin volver a llamar a APIs limitadas.</div>
+        <div class="card"><strong>No promete</strong>Que cada clave lógica aparezca una sola vez.</div>
+        <div class="card"><strong>Garantiza después</strong>Con DuckDB: última versión por clave primaria.</div>
+      </div>
+    </section>
+
+    <section id="duckdb" data-search="silver gold duckdb view parquet benchmark cs vision deaths timeline">
+      <h2>DuckDB y vistas Silver/Gold</h2>
+      <details open><summary>¿Cómo se crean las vistas Silver?</summary><div><p>Cada vista lee los Parquet existentes y usa <code>row_number()</code> para quedarse con la última fila según la clave y el timestamp. Por ejemplo, una partida revisada conserva el histórico pero Silver devuelve únicamente la revisión más reciente.</p></div></details>
+      <details><summary>¿Qué contiene <code>silver_matches</code>?</summary><div><p>Una sola versión de cada partida, elegida por <code>match_id</code>.</p></div></details>
+      <details><summary>¿Qué contiene <code>silver_participants</code>?</summary><div><p>Participantes enlazados con su partida más reciente. Incluye CS/minuto y visión/minuto calculados.</p></div></details>
+      <details><summary>¿Qué contiene <code>gold_benchmarks</code>?</summary><div><p>Cuartiles de CS/minuto y mediana de visión por rango y rol.</p></div></details>
+      <details><summary>¿Qué contiene <code>gold_early_deaths</code>?</summary><div><p>Muertes de jugadores ocurridas antes del minuto ocho.</p></div></details>
+    </section>
+
+    <section id="airflow" data-search="airflow dag ops xcom schedule chain check advance ingest digest verify hourly retries">
+      <h2>Airflow y orquestación</h2>
+      <div class="tabs" data-tabs>
+        <div class="tabbar"><button class="active">Cadena</button><button>DAG fino</button><button>Operaciones</button></div>
+        <div class="tab active">
+          <pre>check_source
+  → advance_simulated_clock
+  → ingest_direct
+  → lake_digest
+  → verify_ingest</pre>
+        </div>
+        <div class="tab">
+          <p>El DAG solo declara tareas y dependencias. La lógica vive en <code>ingestion/ops.py</code>, que sí puede probarse con pytest en Windows aunque Airflow no esté instalado.</p>
+        </div>
+        <div class="tab">
+          <ul>
+            <li><code>api_health</code> comprueba la fuente.</li>
+            <li><code>advance_clock</code> genera datos nuevos en el simulador.</li>
+            <li><code>ingest_direct</code> ejecuta una pasada dlt.</li>
+            <li><code>lake_digest</code> cuenta las vistas.</li>
+            <li><code>verify_ingest</code> falla si no hay partidas.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="errores" data-search="429 retry after 402 quota credits 403 503 reintento cuota exhausted backoff">
+      <h2>Errores, límites y reintentos</h2>
+      <table>
+        <thead><tr><th>Respuesta</th><th>Significado</th><th>Comportamiento</th></tr></thead>
+        <tbody>
+          <tr><td><code>429</code></td><td>Ventana de peticiones de Riot agotada</td><td>Reintentar respetando <code>Retry-After</code>.</td></tr>
+          <tr><td><code>402</code></td><td>Créditos del proveedor agotados</td><td>Guardar lo obtenido y continuar más tarde.</td></tr>
+          <tr><td><code>403</code></td><td>Cuota diaria de vídeo agotada</td><td>No es un fallo inesperado; se espera al reinicio de cuota.</td></tr>
+          <tr><td><code>503</code></td><td>Fallo sintético o dependencia caída</td><td>El cliente reintenta según la configuración.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout warning">Agotar una cuota no debe borrar cursores ni estado. Se carga lo disponible y la siguiente ejecución continúa desde el progreso válido.</div>
+    </section>
+
+    <section id="ejecucion" data-search="ejecucion iniciar uvicorn pytest direct pipeline report status render kafka java">
+      <h2>Cómo ejecutar el proyecto</h2>
+      <div class="tabs" data-tabs>
+        <div class="tabbar"><button class="active">API</button><button>Directo</button><button>Kafka</button><button>Informe</button></div>
+        <div class="tab active"><pre>pip install -r requirements.txt
+uvicorn synthetic_api.main:app --host 127.0.0.1 --port 8000</pre></div>
+        <div class="tab"><pre>python -m ingestion.run direct --max-timelines 20
+python -m ingestion.run status</pre></div>
+        <div class="tab"><pre>python scripts\kafka.py start
+$env:KAFKA_BOOTSTRAP="localhost:9092"
+python -m ingestion.run pipeline --bus kafka --lake data/lake_kafka --state data/state_kafka --max-timelines 5</pre></div>
+        <div class="tab"><pre>python -m ingestion.run report
+python -m ingestion.run status --lake data/lake</pre></div>
+      </div>
+    </section>
+
+    <section id="pruebas" data-search="tests pytest 73 integration mutation silver dedupe offset cursor incremental dag AST">
+      <h2>Pruebas y estrategia de validación</h2>
+      <p>Hay 73 pruebas repartidas en API, generador, ingesta directa, warehouse, Kafka, panel, operaciones y DAG.</p>
+      <table>
+        <thead><tr><th>Prueba crítica</th><th>Qué evita</th></tr></thead>
+        <tbody>
+          <tr><td>Incremental no redescarga todo</td><td>Cursor roto y tráfico innecesario.</td></tr>
+          <tr><td>Drain espera al rebalanceo</td><td>Declarar vacío mientras Kafka está uniéndose al grupo.</td></tr>
+          <tr><td>Commit después de cargar</td><td>Perder mensajes por confirmar demasiado pronto.</td></tr>
+          <tr><td>Vistas Silver deduplican</td><td>Mostrar varias versiones de una misma entidad.</td></tr>
+          <tr><td>DAG validado por AST</td><td>Desconexiones entre PythonOperators y las funciones reales.</td></tr>
+        </tbody>
+      </table>
+      <pre>python -m pytest tests -q
+$env:KAFKA_BOOTSTRAP="localhost:9092"
+python -m pytest tests/test_kafka_integration.py -q</pre>
+    </section>
+
+    <section id="explicacion" data-search="guion entrevista 30 segundos 2 minutos explicación preguntas defend concepto">
+      <h2>Guiones para explicarlo</h2>
+      <details open><summary>Versión de 30 segundos</summary><div><p>“Construí una capa de ingesta para un futuro coach de League of Legends. Tengo una API sintética con varias fuentes, un modo directo con dlt, un modo desacoplado con Kafka, un lago Parquet y vistas analíticas creadas con DuckDB. La orquestación se programa con Airflow y todo está cubierto por pruebas.”</p></div></details>
+      <details><summary>Versión de 2 minutos</summary><div><p>“El sistema se divide en extracción, transporte opcional y almacenamiento. La API sintética genera partidas, timelines, partidos profesionales y vídeos. En modo directo dlt consulta las fuentes usando cursores incrementales. En modo bus, un Fetcher publica mensajes brutos en Kafka y un LakeConsumer los carga, confirmando el offset solo después de una carga correcta. El lago conserva el histórico en Parquet. Como el destino filesystem no soporta merge correctamente, DuckDB deduplica por clave primaria y crea vistas Silver y Gold con benchmarks por rango y rol. Airflow ejecuta la misma lógica probada por funciones normales y verifica que existan partidas cargadas.”</p></div></details>
+      <details><summary>Qué destacar en una entrevista</summary><div><ul><li>El patrón ELT separa carga y transformación.</li><li>La clave <code>(updated_at, match_id)</code> evita perder revisiones.</li><li>Kafka usa commit después de carga para obtener reentrega.</li><li>Las cuotas son estados esperados, no fallos generales.</li><li>Las pruebas detectan semánticas críticas, no solo formatos.</li></ul></div></details>
+    </section>
+
+    <section id="preguntas" data-search="faq porque kafka porque duckdb porque elt why merge append silver gold limitations limitations limitacion render">
+      <h2>Preguntas frecuentes</h2>
+      <details><summary>¿Por qué EL antes que T?</summary><div><p>El dato bruto puede reprocesarse sin volver a consumir fuentes limitadas o de pago. Las transformaciones se hacen al consultar.</p></div></details>
+      <details><summary>¿Por qué Parquet?</summary><div><p>Permite almacenamiento tabular columnar, portátil y sin una base de datos externa.</p></div></details>
+      <details><summary>¿Por qué DuckDB?</summary><div><p>Puede leer los Parquet directamente y calcular vistas analíticas en memoria, sin administración de un servidor SQL.</p></div></details>
+      <details><summary>¿Por qué Kafka si dlt ya puede cargar?</summary><div><p>Kafka desacopla extracción y carga. Permite que la extracción publique, que la carga falle o se reprocese, y que ambas etapas evolucionen por separado.</p></div></details>
+      <details><summary>¿Qué significa idempotencia aquí?</summary><div><p>Reprocesar el mismo dato no debe crear una nueva entidad lógica. El histórico puede crecer por cargas, pero las vistas Silver eligen una única versión por clave primaria.</p></div></details>
+      <details><summary>¿Cuáles son las limitaciones conocidas?</summary><div><ul><li>Los datos sintéticos no tienen valor estadístico real.</li><li>El lago es local y no ha sido probado en S3/MinIO.</li><li>Render puede reiniciar el estado en memoria.</li><li>Filesystem + Parquet degrada merge a append.</li><li>Airflow debe instalarse en un entorno compatible.</li></ul></div></details>
+    </section>
+  </main>
+</div>
+<script>
+  document.querySelectorAll("[data-tabs]").forEach((tabs) => {
+    const buttons = tabs.querySelectorAll(".tabbar button");
+    const panels = tabs.querySelectorAll(".tab");
+    buttons.forEach((button, index) => button.addEventListener("click", () => {
+      buttons.forEach((item) => item.classList.remove("active"));
+      panels.forEach((panel) => panel.classList.remove("active"));
+      button.classList.add("active");
+      panels[index].classList.add("active");
+    }));
+  });
+
+  document.querySelectorAll(".architecture .node").forEach((node) => node.addEventListener("click", () => {
+    const target = document.getElementById(node.dataset.target);
+    if (target) target.scrollIntoView({ behavior: "smooth" });
+  }));
+
+  const search = document.getElementById("search");
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLowerCase();
+    document.querySelectorAll("main section").forEach((section) => {
+      const match = !query || section.textContent.toLowerCase().includes(query) || (section.dataset.search || "").includes(query);
+      section.classList.toggle("hidden", !match);
+    });
+  });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        document.querySelectorAll("#nav a").forEach((link) => link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id));
+      }
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll("main section").forEach((section) => observer.observe(section));
+</script>
+</body>
+</html>
