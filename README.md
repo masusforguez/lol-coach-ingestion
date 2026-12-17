@@ -121,6 +121,8 @@ Abre `http://127.0.0.1:8000/dev` (o `http://127.0.0.1:8000`, que redirige al pan
 
 La sección **Datos de la API en tablas** carga bajo demanda partidas Riot y sus participantes, partidas profesionales y picks, vídeos, o los eventos y la evolución minuto a minuto de un timeline. La tabla Riot muestra el total de partidas visibles, permite elegir entre 10 y 100 filas por página y navegar hasta las más recientes; avanzar o reiniciar el reloj local actualiza la tabla si ya se había cargado. El filtro permite buscar por cualquier columna de las filas cargadas, incluidas las tablas relacionadas de jugadores y picks; es exacto por defecto y también ofrece coincidencia parcial, y trabaja sobre la página actual, no sobre todas las páginas sin cargar. Para facilitar la lectura, muestra `UTILITY` como `SUPPORT` en los valores de rol; la respuesta JSON de la API no se altera. El panel también muestra las respuestas y el historial, y permite ejecutar `pytest`. El historial se guarda solo en memoria y no registra query strings ni credenciales. El panel requiere una conexión local y está desactivado por defecto; no habilites `ENABLE_DEV_DASHBOARD` en Render.
 
+La tarjeta **Benchmarks de rendimiento** muestra la vista Gold `gold_benchmarks` calculada por DuckDB desde el lago local. Permite elegir entre `data/lake` (ingesta directa) y `data/lake_kafka`; no depende del selector de API local/Render. Las columnas muestran muestras por rango y rol, percentiles de CS/min, mediana de visión/min y media de muertes.
+
 El panel es solo una herramienta de desarrollo: no forma parte de la ingesta y no es necesario para nada de lo anterior.
 
 ### Adelantar el reloj simulado de Render

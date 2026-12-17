@@ -222,6 +222,35 @@
 
         <section class="card">
           <div class="response-head">
+            <h2 style="margin:0">Benchmarks de rendimiento</h2>
+            <span id="benchmark-status" class="muted">Cargando…</span>
+          </div>
+          <p class="hint">Métricas Gold calculadas con los participantes del lago local. Esta tabla no cambia al seleccionar la API local o Render arriba.</p>
+          <div class="row" style="margin-top:12px">
+            <label>Lago de datos
+              <select id="benchmark-lake">
+                <option value="direct">Ingesta directa · data/lake</option>
+                <option value="kafka">Ingesta Kafka · data/lake_kafka</option>
+              </select>
+            </label>
+            <button id="refresh-benchmarks">Actualizar</button>
+          </div>
+          <p class="hint">Cada fila agrupa registros de jugadores por rango y rol. P25, mediana y P75 son CS por minuto; también se muestran la mediana de visión por minuto y la media de muertes.</p>
+          <div class="data-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rango</th><th>Rol</th><th>Muestras</th><th>CS/min P25</th>
+                  <th>CS/min mediana</th><th>CS/min P75</th><th>Visión/min mediana</th><th>Muertes media</th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-body"><tr><td class="empty" colspan="8">Cargando benchmarks…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="response-head">
             <h2 style="margin:0">Historial reciente</h2>
             <button id="clear-history">Limpiar</button>
           </div>
@@ -407,6 +436,58 @@
         ? `Filas visibles: ${visible} de ${total} cargadas.`
         : "Carga una fuente para filtrar sus filas.";
       byId("clear-table-filter").disabled = !total || (!field && !query);
+    }
+
+    function formatMetric(value) {
+      return value === null || value === undefined
+        ? "—"
+        : new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 }).format(value);
+    }
+
+    async function loadBenchmarks() {
+      const lake = byId("benchmark-lake").value;
+      const body = byId("benchmark-body");
+      const status = byId("benchmark-status");
+      const button = byId("refresh-benchmarks");
+      status.textContent = "Cargando…";
+      button.disabled = true;
+      try {
+        const response = await fetch(`/dev/benchmarks?lake=${encodeURIComponent(lake)}`);
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || payload.detail || `HTTP ${response.status}`);
+        body.replaceChildren();
+        if (!payload.rows.length) {
+          const row = body.insertRow();
+          const cell = row.insertCell();
+          cell.colSpan = 8;
+          cell.className = "empty";
+          cell.textContent = "Aún no hay datos para calcular benchmarks en este lago. Ejecuta primero una ingesta.";
+          status.textContent = "Sin datos";
+          return;
+        }
+        payload.rows.forEach(item => {
+          const row = body.insertRow();
+          [
+            item.rank_tier, item.role, formatMetric(item.n), formatMetric(item.cs_p25),
+            formatMetric(item.cs_p50), formatMetric(item.cs_p75), formatMetric(item.vision_p50),
+            formatMetric(item.deaths_avg),
+          ].forEach(value => {
+            const cell = row.insertCell();
+            cell.textContent = value ?? "—";
+          });
+        });
+        status.textContent = `${payload.rows.length} grupos · ${lake === "direct" ? "ingesta directa" : "Kafka"}`;
+      } catch (error) {
+        body.replaceChildren();
+        const row = body.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 8;
+        cell.className = "empty";
+        cell.textContent = `Error al cargar benchmarks: ${error.message}`;
+        status.textContent = "Error";
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function tableError(message) {
@@ -742,6 +823,8 @@
     }
 
     byId("target").addEventListener("change", updateTarget);
+    byId("benchmark-lake").addEventListener("change", loadBenchmarks);
+    byId("refresh-benchmarks").addEventListener("click", loadBenchmarks);
 
     byId("clear-history").addEventListener("click", async () => {
       try {
@@ -776,6 +859,7 @@
     });
 
     loadHistory();
+    loadBenchmarks();
     setTableTarget();
     request("/health", "/health");
     setInterval(loadHistory, 2500);

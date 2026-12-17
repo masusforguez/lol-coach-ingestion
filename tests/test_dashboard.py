@@ -38,6 +38,8 @@ def test_dashboard_is_served_when_enabled():
     assert "LoL Coach · Consola de pruebas" in response.text
     assert "URL de .dlt/config.toml" in response.text
     assert "Datos de la API en tablas" in response.text
+    assert "Benchmarks de rendimiento" in response.text
+    assert 'id="benchmark-lake"' in response.text
     assert 'value.toUpperCase() === "UTILITY"' in response.text
     assert 'cell.textContent = "SUPPORT"' in response.text
     assert 'id="table-filter-field"' in response.text
@@ -53,6 +55,29 @@ def test_dashboard_is_served_when_enabled():
     redirect = local_client().get("/", follow_redirects=False)
     assert redirect.status_code == 307
     assert redirect.headers["location"] == "/dev"
+
+
+def test_dashboard_benchmarks_endpoint_uses_selected_local_lake(monkeypatch):
+    from synthetic_api import main
+
+    captured = {}
+    rows = [{"rank_tier": "GOLD", "role": "MID", "n": 42, "cs_p50": 6.5}]
+
+    def fake_benchmark_rows(lake_path):
+        captured["lake_path"] = lake_path
+        return rows
+
+    monkeypatch.setattr(main, "local_benchmark_rows", fake_benchmark_rows)
+
+    response = local_client().get("/dev/benchmarks?lake=kafka")
+
+    assert response.status_code == 200
+    assert response.json() == {"lake": "kafka", "rows": rows}
+    assert captured["lake_path"].parts[-2:] == ("data", "lake_kafka")
+
+    invalid = local_client().get("/dev/benchmarks?lake=unknown")
+    assert invalid.status_code == 400
+    assert invalid.json()["error"] == "lake must be 'direct' or 'kafka'"
 
 
 def test_dashboard_rejects_non_loopback_clients():

@@ -369,7 +369,7 @@ Invoke-RestMethod `
       <details open><summary>¿Cómo se crean las vistas Silver?</summary><div><p>Cada vista lee los Parquet existentes y usa <code>row_number()</code> para quedarse con la última fila según la clave y el timestamp. Por ejemplo, una partida revisada conserva el histórico pero Silver devuelve únicamente la revisión más reciente.</p></div></details>
       <details><summary>¿Qué contiene <code>silver_matches</code>?</summary><div><p>Una sola versión de cada partida, elegida por <code>match_id</code>.</p></div></details>
       <details><summary>¿Qué contiene <code>silver_participants</code>?</summary><div><p>Participantes enlazados con su partida más reciente. Incluye CS/minuto y visión/minuto calculados.</p></div></details>
-      <details><summary>¿Qué contiene <code>gold_benchmarks</code>?</summary><div><p>Cuartiles de CS/minuto y mediana de visión por rango y rol.</p></div></details>
+      <details><summary>¿Qué contiene <code>gold_benchmarks</code>?</summary><div><p>Cuartiles de CS/minuto y mediana de visión por rango y rol. Se puede explorar en la tarjeta <strong>Benchmarks de rendimiento</strong> del dashboard local, seleccionando el lago de ingesta directa o el de Kafka. No son las partidas que aparecen en “Datos de la API en tablas”; son resúmenes calculados desde el lago local.</p></div></details>
       <details><summary>¿Qué contiene <code>gold_early_deaths</code>?</summary><div><p>Muertes de jugadores ocurridas antes del minuto ocho.</p></div></details>
     </section>
 

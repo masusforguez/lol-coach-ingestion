@@ -90,6 +90,34 @@ class State:
             self.quota_day, self.quota_used = day, 0
 
 
+def local_benchmark_rows(lake_path: Path) -> list[dict]:
+    try:
+        from ingestion import warehouse as wh
+    except ImportError as e:
+        raise HTTPException(503, detail="Install requirements.txt to query local DuckDB benchmarks") from e
+
+    con = wh.connect()
+    try:
+        views = wh.build_views(con, lake_path)
+        if "gold_benchmarks" not in views:
+            return []
+        columns = ["rank_tier", "role", "n", "cs_p25", "cs_p50", "cs_p75", "vision_p50", "deaths_avg"]
+        rows = con.execute("""
+            SELECT rank_tier, role, n, cs_p25, cs_p50, cs_p75, vision_p50, deaths_avg
+            FROM gold_benchmarks
+            ORDER BY rank_tier, role
+        """).fetchall()
+        return [
+            {
+                column: round(value, 2) if isinstance(value, float) else value
+                for column, value in zip(columns, row)
+            }
+            for row in rows
+        ]
+    finally:
+        con.close()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     s = settings or Settings()
     st = State(s)
@@ -140,6 +168,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         def dev_dashboard(request: Request):
             require_local_request(request)
             return HTMLResponse(dashboard_html)
+
+        @app.get("/dev/benchmarks", include_in_schema=False)
+        def dashboard_benchmarks(request: Request, lake: str = "direct"):
+            require_local_request(request)
+            lakes = {
+                "direct": Path(__file__).resolve().parents[1] / "data" / "lake",
+                "kafka": Path(__file__).resolve().parents[1] / "data" / "lake_kafka",
+            }
+            if lake not in lakes:
+                raise HTTPException(400, detail="lake must be 'direct' or 'kafka'")
+            return {"lake": lake, "rows": local_benchmark_rows(lakes[lake])}
 
         @app.get("/", include_in_schema=False)
         def dashboard_root_redirect(request: Request):
