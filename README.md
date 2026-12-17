@@ -33,7 +33,7 @@ Cada fuente falla como lo haría la real: la de Riot responde **429 + `Retry-Aft
 
 ## Guía interactiva para entender el proyecto
 
-La [guía técnica interactiva](docs/guia-interactiva.html) reúne una explicación visual y navegable de todo el sistema:
+La guía técnica reúne una explicación visual y navegable de todo el sistema. <a href="https://masusforguez.github.io/lol-coach-ingestion/" target="_blank" rel="noopener noreferrer">Ábrela en una pestaña nueva</a> sin descargar archivos; también puedes [ver el HTML en el repositorio](docs/guia-interactiva.html).
 
 - objetivo y arquitectura completa;
 - API sintética y las tres fuentes;
@@ -45,7 +45,7 @@ La [guía técnica interactiva](docs/guia-interactiva.html) reúne una explicaci
 - comandos de ejecución y pruebas;
 - guiones de presentación y preguntas frecuentes.
 
-Descarga o abre [`docs/guia-interactiva.html`](docs/guia-interactiva.html) en un navegador. Incluye pestañas, secciones desplegables, búsqueda y un diagrama desde el que se puede saltar a cada tema.
+Incluye pestañas, secciones desplegables, búsqueda y un diagrama desde el que se puede saltar a cada tema. GitHub Pages la publica automáticamente al actualizar `main`.
 
 ## Estructura
 
