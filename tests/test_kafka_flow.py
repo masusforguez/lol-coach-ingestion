@@ -49,7 +49,7 @@ def test_producer_to_consumer_loads_everything(api, env):
     got = c.drain()
     assert got[TOPIC_MATCHES] == sent["matches"] == api.state()["visible_matches"]
     con = silver_counts(env["lake"])
-    assert con.execute("select count(*) from silver_matches").fetchone()[0] == sent["matches"]
+    assert con.execute("select count(*) from silver_matches").fetchall()[0][0] == sent["matches"]
     assert bus.lag("lake-loader", TOPIC_MATCHES) == 0
 
 
@@ -63,9 +63,9 @@ def test_kafka_path_gives_same_result_as_direct_path(make_api, tmp_path):
     f.run_once(); c.drain()
     q = "select count(*), sum(total_cs), sum(kills) from silver_participants"
     cd, ck = silver_counts(d["lake"]), silver_counts(k["lake"])
-    assert cd.execute(q).fetchone() == ck.execute(q).fetchone()
+    assert cd.execute(q).fetchall()[0] == ck.execute(q).fetchall()[0]
     q2 = "select count(*) from silver_videos"
-    assert cd.execute(q2).fetchone() == ck.execute(q2).fetchone()
+    assert cd.execute(q2).fetchall()[0] == ck.execute(q2).fetchall()[0]
 
 
 def test_failed_load_is_not_committed_and_is_retried(api, env, monkeypatch):
@@ -87,7 +87,7 @@ def test_failed_load_is_not_committed_and_is_retried(api, env, monkeypatch):
     c.drain()                                              # reintento: ahora sí
     assert bus.lag("lake-loader", TOPIC_MATCHES) == 0
     con = silver_counts(env["lake"])
-    n, nd = con.execute("select count(*), count(distinct match_id) from silver_matches").fetchone()
+    n, nd = con.execute("select count(*), count(distinct match_id) from silver_matches").fetchall()[0]
     assert n == nd == api.state()["visible_matches"]
 
 
@@ -99,9 +99,9 @@ def test_duplicate_messages_do_not_duplicate_silver(api, env):
         bus.publish(TOPIC_MATCHES, m[0], m[1])
     c.drain()
     con = silver_counts(env["lake"])
-    n, nd = con.execute("select count(*), count(distinct match_id) from silver_matches").fetchone()
+    n, nd = con.execute("select count(*), count(distinct match_id) from silver_matches").fetchall()[0]
     assert n == nd
-    assert con.execute("select count(*) from silver_participants").fetchone()[0] == 10 * n
+    assert con.execute("select count(*) from silver_participants").fetchall()[0][0] == 10 * n
 
 
 def test_redelivered_timelines_keep_bronze_history_but_silver_deduplicates(api, env):
@@ -118,10 +118,10 @@ def test_redelivered_timelines_keep_bronze_history_but_silver_deduplicates(api, 
     con = silver_counts(env["lake"])
     frames, frames_distinct = con.execute(
         "select count(*), count(distinct (match_id, minute, puuid)) from silver_timeline_frames"
-    ).fetchone()
+    ).fetchall()[0]
     events, events_distinct = con.execute(
         "select count(*), count(distinct event_id) from silver_timeline_events"
-    ).fetchone()
+    ).fetchall()[0]
     assert frames == frames_distinct
     assert events == events_distinct
 
@@ -153,7 +153,7 @@ def test_slow_consumer_fast_producer_nothing_lost(api, env):
     assert bus.lag("lake-loader", TOPIC_MATCHES) > 0         # hay retraso acumulado
     c.drain()
     con = silver_counts(env["lake"])
-    assert con.execute("select count(distinct match_id) from silver_matches").fetchone()[0] \
+    assert con.execute("select count(distinct match_id) from silver_matches").fetchall()[0][0] \
         == api.state()["visible_matches"]
 
 
@@ -162,14 +162,14 @@ def test_timelines_lag_behind_matches_and_catch_up(api, env):
     bus, f, c = build(api, env, max_timelines=10)
     f.run_once(); c.drain()
     con = silver_counts(env["lake"])
-    assert con.execute("select count(distinct match_id) from silver_timeline_frames").fetchone()[0] == 10
+    assert con.execute("select count(distinct match_id) from silver_timeline_frames").fetchall()[0][0] == 10
     assert len(f.state["pending_timelines"]) > 0             # pendientes, no perdidos
     pend_before = len(f.state["pending_timelines"])
     f.max_timelines = None                                   # ahora hay presupuesto
     f.run_once(); c.drain()
     con = silver_counts(env["lake"])
     assert len(f.state["pending_timelines"]) == 0
-    assert con.execute("select count(distinct match_id) from silver_timeline_frames").fetchone()[0] \
+    assert con.execute("select count(distinct match_id) from silver_timeline_frames").fetchall()[0][0] \
         == api.state()["visible_matches"]
     assert pend_before > 0
 
@@ -263,4 +263,4 @@ def test_drain_waits_for_a_group_that_is_still_rebalancing(api, env, monkeypatch
     got = c.drain()
     assert got[TOPIC_MATCHES] == api.state()["visible_matches"]   # no se pierde nada
     con = silver_counts(env["lake"])
-    assert con.execute("select count(*) from silver_matches").fetchone()[0] == got[TOPIC_MATCHES]
+    assert con.execute("select count(*) from silver_matches").fetchall()[0][0] == got[TOPIC_MATCHES]
