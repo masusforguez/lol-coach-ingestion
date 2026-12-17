@@ -192,6 +192,7 @@
     <p>Guía técnica interactiva</p>
     <input id="search" class="search" type="search" placeholder="Buscar un concepto...">
     <nav id="nav">
+      <a href="#empezar">Empieza aquí</a>
       <a href="#resumen">Resumen</a>
       <a href="#arquitectura">Arquitectura</a>
       <a href="#fuentes">Fuentes sintéticas</a>
@@ -209,6 +210,42 @@
   </aside>
 
   <main>
+    <section id="empezar" data-search="empieza aqui facil sencillo principiante entender proyecto analogia resumen">
+      <h2>Empieza aquí: el proyecto en sencillo</h2>
+      <p class="lead">La idea es reunir datos de partidas, guardarlos y preparar tablas útiles para analizarlos. Primero entiende el viaje del dato; los nombres técnicos vienen después.</p>
+      <div class="callout">
+        <strong>Una comparación:</strong> imagina un centro de paquetería. Llegan paquetes de varias fuentes, se guardan aunque lleguen repetidos y luego se ordenan para encontrar lo que interesa.
+      </div>
+      <div class="cards" style="margin-top:14px">
+        <div class="card"><strong>1. La API es quien entrega los datos</strong>En este prototipo, una API inventada genera partidas, jugadores, timelines, partidos profesionales y vídeos. No son datos reales de Riot.</div>
+        <div class="card"><strong>2. Hay dos rutas para recogerlos</strong>La ruta directa los descarga y guarda en el mismo paso. La ruta Kafka los deja primero en una cola y los carga después.</div>
+        <div class="card"><strong>3. Parquet es el almacén</strong>Guarda los archivos recibidos, también versiones antiguas. Así se puede volver a analizar el histórico sin pedir los datos otra vez.</div>
+        <div class="card"><strong>4. DuckDB ordena y resume</strong>Lee esos archivos, selecciona la versión más reciente de cada registro y calcula métricas como CS por minuto.</div>
+        <div class="card"><strong>5. Airflow es el programador</strong>Opcionalmente, ejecuta el proceso cada cierto tiempo y comprueba que haya datos al final.</div>
+      </div>
+      <h3>La ruta con Kafka, paso a paso</h3>
+      <div class="step"><div class="step-number">1</div><div>El <strong>Fetcher</strong> pregunta a las APIs y recoge los datos nuevos.</div></div>
+      <div class="step"><div class="step-number">2</div><div><strong>Kafka</strong> guarda temporalmente esos mensajes si el cargador todavía no está listo.</div></div>
+      <div class="step"><div class="step-number">3</div><div>El <strong>LakeConsumer</strong> lee los mensajes y los escribe como archivos Parquet.</div></div>
+      <div class="step"><div class="step-number">4</div><div><strong>DuckDB</strong> consulta los archivos y presenta datos limpios y métricas.</div></div>
+      <div class="callout warning">
+        <strong>Lo que este proyecto todavía no hace:</strong> no se conecta a Riot real ni genera consejos de IA. Prepara y analiza datos de prueba para construir esa capa en el futuro.
+      </div>
+      <h3>Cuatro palabras que aparecen mucho</h3>
+      <table>
+        <thead><tr><th>Término</th><th>En palabras sencillas</th></tr></thead>
+        <tbody>
+          <tr><td>Incremental</td><td>En la siguiente ejecución, buscar lo nuevo en vez de empezar desde cero.</td></tr>
+          <tr><td>Cursor</td><td>Un marcador que recuerda hasta dónde se descargó.</td></tr>
+          <tr><td>Duplicado</td><td>El mismo dato recibido más de una vez; el histórico lo conserva y DuckDB muestra una sola versión actual.</td></tr>
+          <tr><td>Cuota</td><td>Un límite de peticiones o créditos que una fuente permite consumir.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout success" style="margin-top:14px">
+        <strong>Resumen del sistema:</strong> recoge datos simulados, los guarda, y después los organiza para analizarlos. dlt los carga; Kafka puede desacoplar la recogida de la carga; DuckDB crea las vistas analíticas; Airflow puede programarlo.
+      </div>
+    </section>
+
     <section id="resumen" data-search="resumen objetivo el antes que t elt bronze silver gold prototype coach league of legends">
       <h2>Resumen ejecutivo</h2>
       <p class="lead">Es una plataforma pequeña de ingesta incremental que obtiene datos sintéticos, los conserva en Parquet y crea vistas analíticas con DuckDB. Implementa dos caminos: dlt directo y productor-consumidor con Kafka.</p>
