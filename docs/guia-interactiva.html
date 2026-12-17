@@ -258,6 +258,20 @@
         </tbody>
       </table>
       <div class="callout warning" style="margin-top:14px">El reloj simulado se adelanta desde el panel o Airflow. No modifica la hora real del sistema.</div>
+      <details>
+        <summary>Adelantar el reloj de Render desde PowerShell</summary>
+        <div>
+          <p>Los controles del dashboard solo adelantan la API local. Para Render, ejecuta esto desde la raíz del repositorio; toma el token administrativo de <code>.dlt/secrets.toml</code> sin imprimirlo:</p>
+          <pre>$adminToken = python -c "import dlt; print(dlt.secrets.get('sources.api.admin_token'))"
+if (-not $adminToken) { throw "No se encontró sources.api.admin_token en .dlt/secrets.toml" }
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "https://lol-synthetic-api.onrender.com/admin/clock/advance?minutes=120" `
+  -Headers @{ "X-Admin-Token" = $adminToken }</pre>
+          <p>Cambia <code>120</code> por entre 1 y 10080 minutos. La respuesta indica el nuevo tiempo simulado y cuántas partidas están visibles; después, recarga los datos remotos en el dashboard.</p>
+        </div>
+      </details>
     </section>
 
     <section id="directo" data-search="directo dlt sources incremental cursor merge append primary key timeline">

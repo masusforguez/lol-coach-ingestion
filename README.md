@@ -123,6 +123,22 @@ La sección **Datos de la API en tablas** carga bajo demanda partidas Riot y sus
 
 El panel es solo una herramienta de desarrollo: no forma parte de la ingesta y no es necesario para nada de lo anterior.
 
+### Adelantar el reloj simulado de Render
+
+El dashboard permite adelantar el reloj **solo en la API local**. Para Render, ejecuta el endpoint administrativo desde PowerShell, en la raíz del repositorio. El comando lee `admin_token` desde `.dlt/secrets.toml`, no lo imprime y adelanta el reloj 120 minutos:
+
+```powershell
+$adminToken = python -c "import dlt; print(dlt.secrets.get('sources.api.admin_token'))"
+if (-not $adminToken) { throw "No se encontró sources.api.admin_token en .dlt/secrets.toml" }
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "https://lol-synthetic-api.onrender.com/admin/clock/advance?minutes=120" `
+  -Headers @{ "X-Admin-Token" = $adminToken }
+```
+
+Puedes cambiar `120` por cualquier valor entre 1 y 10080 minutos. La respuesta incluye el nuevo tiempo simulado y las partidas visibles. Después, recarga los datos remotos del dashboard. El reloj no cambia la hora real del ordenador.
+
 ### Con Kafka real, sin Docker
 
 Kafka era la única pieza que pedía contenedores. Ya no: corre como un proceso Java normal en modo KRaft (sin ZooKeeper).
