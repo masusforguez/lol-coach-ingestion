@@ -218,9 +218,6 @@
         <div class="card"><strong>Patrón ELT</strong>Se carga primero el dato bruto y se transforma después en consultas analíticas.</div>
         <div class="card"><strong>Salida</strong>Lago Parquet y vistas Silver/Gold listas para análisis o para un futuro modelo de IA.</div>
       </div>
-      <div class="callout success" style="margin-top:16px">
-        <strong>Frase de presentación:</strong> “Construí una capa de ingesta incremental que desacopla fuentes y carga, conserva el histórico en Parquet y genera métricas analíticas con DuckDB.”
-      </div>
     </section>
 
     <section id="arquitectura" data-search="arquitectura diagrama flujo api synthetic fetcher kafka dlt parquet duckdb">
@@ -415,7 +412,7 @@ python -m pytest tests/test_kafka_integration.py -q</pre>
 
     <section id="explicacion" data-search="guion entrevista 30 segundos 2 minutos explicación preguntas defend concepto">
       <h2>Guiones para explicarlo</h2>
-      <details open><summary>Versión de 30 segundos</summary><div><p>“Construí una capa de ingesta para un futuro coach de League of Legends. Tengo una API sintética con varias fuentes, un modo directo con dlt, un modo desacoplado con Kafka, un lago Parquet y vistas analíticas creadas con DuckDB. La orquestación se programa con Airflow y todo está cubierto por pruebas.”</p></div></details>
+      <details open><summary>Versión de 30 segundos</summary><div><p>“Este proyecto es una plataforma de ingesta para un futuro coach de League of Legends. Usa una API sintética con varias fuentes, ofrece un modo directo con dlt y otro desacoplado con Kafka, conserva los datos en un lago Parquet y crea vistas analíticas con DuckDB. Airflow puede orquestar el proceso y las pruebas verifican sus componentes.”</p></div></details>
       <details><summary>Versión de 2 minutos</summary><div><p>“El sistema se divide en extracción, transporte opcional y almacenamiento. La API sintética genera partidas, timelines, partidos profesionales y vídeos. En modo directo dlt consulta las fuentes usando cursores incrementales. En modo bus, un Fetcher publica mensajes brutos en Kafka y un LakeConsumer los carga, confirmando el offset solo después de una carga correcta. El lago conserva el histórico en Parquet. Como el destino filesystem no soporta merge correctamente, DuckDB deduplica por clave primaria y crea vistas Silver y Gold con benchmarks por rango y rol. Airflow ejecuta la misma lógica probada por funciones normales y verifica que existan partidas cargadas.”</p></div></details>
       <details><summary>Qué destacar en una entrevista</summary><div><ul><li>El patrón ELT separa carga y transformación.</li><li>La clave <code>(updated_at, match_id)</code> evita perder revisiones.</li><li>Kafka usa commit después de carga para obtener reentrega.</li><li>Las cuotas son estados esperados, no fallos generales.</li><li>Las pruebas detectan semánticas críticas, no solo formatos.</li></ul></div></details>
     </section>
