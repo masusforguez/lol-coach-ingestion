@@ -109,7 +109,7 @@
     .architecture .node.kafka rect { fill: #3a301e; stroke: #bd9146; }
     .architecture .node.lake rect { fill: #173537; stroke: #4da6a0; }
     .architecture .node.analytics rect { fill: #1c3429; stroke: #60a982; }
-    .architecture .node text { fill: var(--ink); }
+    .architecture .node text { fill: var(--ink); stroke: none; }
     .architecture .flow-lines { stroke: var(--muted); }
     .architecture marker path { fill: var(--muted); }
     .architecture .node:hover rect { stroke-width: 3; filter: brightness(0.98); }
@@ -227,7 +227,7 @@
       <h2>Arquitectura completa</h2>
       <div class="architecture">
         <svg viewBox="0 0 980 370" role="img" aria-label="Arquitectura del proyecto">
-          <g fill="#fff" stroke="#3159a6" stroke-width="2">
+          <g fill="#fff">
             <g class="node api" data-target="fuentes"><rect x="20" y="120" width="150" height="130" rx="12"/><text x="95" y="155" text-anchor="middle" font-weight="700">API sintética</text><text x="95" y="180" text-anchor="middle" font-size="13">Riot</text><text x="95" y="200" text-anchor="middle" font-size="13">Provider</text><text x="95" y="220" text-anchor="middle" font-size="13">Vídeo</text></g>
             <g class="node direct" data-target="directo"><rect x="235" y="45" width="150" height="100" rx="12"/><text x="310" y="82" text-anchor="middle" font-weight="700">Modo directo</text><text x="310" y="108" text-anchor="middle" font-size="13">dlt + sources</text><text x="310" y="128" text-anchor="middle" font-size="13">incremental</text></g>
             <g class="node kafka" data-target="kafka"><rect x="235" y="205" width="150" height="100" rx="12"/><text x="310" y="242" text-anchor="middle" font-weight="700">Fetcher</text><text x="310" y="268" text-anchor="middle" font-size="13">publica bruto</text></g>
