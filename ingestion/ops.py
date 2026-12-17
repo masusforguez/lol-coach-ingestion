@@ -86,7 +86,7 @@ def lake_digest(lake: str) -> dict:
     """Filas por vista silver. Sirve para comprobar el resultado, no para calcularlo."""
     con = wh.connect()
     views = wh.build_views(con, lake)
-    counts = {v: con.execute(f"select count(*) from {v}").fetchone()[0]
+    counts = {v: con.execute(f"select count(*) from {v}").fetchall()[0][0]
               for v in SILVER_VIEWS if v in views}
     return {"lake": str(lake), "views": views, "counts": counts}
 

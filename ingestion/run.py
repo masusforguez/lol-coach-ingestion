@@ -58,7 +58,7 @@ def cmd_status(args):
     for v in ["silver_matches", "silver_participants", "silver_timeline_frames", "silver_timeline_events",
               "silver_pro_matches", "silver_videos"]:
         if v in views:
-            n = con.execute(f"select count(*) from {v}").fetchone()[0]
+            n = con.execute(f"select count(*) from {v}").fetchall()[0][0]
             print(f"  {v}: {n}")
     print("fetcher:", json.dumps(_fetcher_state(args.state), ensure_ascii=False))
 
@@ -114,7 +114,8 @@ def main(argv=None):
             for r in con.execute("""select rank_tier, role, n, round(cs_p25,2), round(cs_p50,2), round(cs_p75,2)
                                     from gold_benchmarks where n >= 20 order by rank_tier, role limit 12""").fetchall():
                 print("  ", r)
-            row = con.execute("select puuid from silver_participants limit 1").fetchone()
+            rows = con.execute("select puuid from silver_participants limit 1").fetchall()
+            row = rows[0] if rows else None
             if row is None:
                 print("\nSin participantes cargados: no hay jugador que comparar.")
                 return

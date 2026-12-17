@@ -20,16 +20,17 @@ def loaded(api, tmp_path):
 
 def test_silver_matches_has_one_row_per_match_with_latest_version(loaded):
     con, api, _ = loaded
-    n, nd = con.execute("select count(*), count(distinct match_id) from silver_matches").fetchone()
+    n, nd = con.execute("select count(*), count(distinct match_id) from silver_matches").fetchall()[0]
     assert n == nd == api.state()["visible_matches"]
-    revised = con.execute("select count(*) from silver_matches where data_revision = 2").fetchone()[0]
+    revised = con.execute("select count(*) from silver_matches where data_revision = 2").fetchall()[0][0]
     assert revised > 0
 
 
 def test_revised_match_participants_come_from_latest_version(loaded):
     con, api, _ = loaded
     now = api.state()["sim_now_ms"]
-    row = con.execute("select match_id from silver_matches where data_revision = 2 limit 1").fetchone()
+    rows = con.execute("select match_id from silver_matches where data_revision = 2 limit 1").fetchall()
+    row = rows[0]
     mid = row[0]
     expected = g.generate_match(g.match_index(mid), now)["participants"]
     got = con.execute("select puuid, total_cs from silver_participants where match_id = ? order by puuid",
@@ -41,7 +42,7 @@ def test_revised_match_participants_come_from_latest_version(loaded):
 def test_participants_derived_metrics(loaded):
     con, *_ = loaded
     bad = con.execute("""select count(*) from silver_participants
-                         where cs_per_min < 0 or vision_per_min < 0 or game_duration <= 0""").fetchone()[0]
+                         where cs_per_min < 0 or vision_per_min < 0 or game_duration <= 0""").fetchall()[0][0]
     assert bad == 0
 
 
@@ -53,15 +54,15 @@ def test_benchmarks_are_ordered_percentiles(loaded):
 
 def test_early_deaths_match_timeline_events(loaded):
     con, *_ = loaded
-    total_view = con.execute("select coalesce(sum(deaths_before_8),0) from gold_early_deaths").fetchone()[0]
+    total_view = con.execute("select coalesce(sum(deaths_before_8),0) from gold_early_deaths").fetchall()[0][0]
     total_raw = con.execute("""select count(*) from silver_timeline_events
-                               where type='CHAMPION_KILL' and minute < 8""").fetchone()[0]
+                               where type='CHAMPION_KILL' and minute < 8""").fetchall()[0][0]
     assert total_view == total_raw
 
 
 def test_player_vs_benchmark_returns_comparison(loaded):
     con, *_ = loaded
-    puuid = con.execute("select puuid from silver_participants limit 1").fetchone()[0]
+    puuid = con.execute("select puuid from silver_participants limit 1").fetchall()[0][0]
     rows = wh.player_vs_benchmark(con, puuid)
     assert rows and rows[0][2] >= 1
 
